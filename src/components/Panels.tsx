@@ -1,7 +1,8 @@
 import { useEffect, useState } from "react";
 import {
   agents, architecture, burndown, controls, domainBurn, estate, evidenceItems, kpis, labResults,
-  CVE, riskRows, rolloutWaves, steps, Step, PanelKey,
+  CVE, riskRows, rolloutWaves, steps, Step, PanelKey, threatIntel, threatClose, CORE, peripherals,
+  raceAttacker, raceDefender, BREAKOUT_T,
 } from "../data/scenario";
 
 export const reducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
@@ -76,6 +77,86 @@ const Box = ({ id, title, children }: { id: string; title: string; children: Rea
   <section className="card" data-tour-id={id}><h3>{title}</h3>{children}</section>
 );
 
+function Reality() {
+  return (
+    <section className="card reality" data-tour-id="reality-card">
+      <span className="chip red">Public threat intelligence</span>
+      <div className="anchor"><b>&lt; 3 hrs</b><span>to privileged access in some AI-automated intrusions</span></div>
+      <ul>
+        {threatIntel.map((t) => (
+          <li key={t.text}>{t.text} <small className="src">Source: <a href={t.url} target="_blank" rel="noopener noreferrer">{t.src}</a></small></li>
+        ))}
+      </ul>
+      <p className="closing">{threatClose}</p>
+      <p className="core">{CORE}</p>
+    </section>
+  );
+}
+
+function Attack() {
+  return (
+    <Box id="attack-outcome" title="Agentic attack detected · T+0:50 to T+1:40">
+      <p className="muted">Illustrative scenario – not a real event and not an indication that Rogers has been targeted.</p>
+      <ul>
+        <li>Rapid bursts of requests against management interfaces</li>
+        <li>Fast retries of failed requests</li>
+        <li>Automated reconnaissance across many elements at once</li>
+      </ul>
+      <div className="chips"><span className="chip red">19 elements: Exploitation in progress</span><span className="chip">Correlated with {CVE}</span></div>
+      <div className="outcome">Attempts blocked; no compromise detected (illustrative).</div>
+      <Guardrails items={agents.find((a) => a.name === "Threat Watch Agent")!.guardrails} /><Tag />
+    </Box>
+  );
+}
+
+function Doors() {
+  return (
+    <>
+      <Box id="peripheral-systems" title="The overlooked doors – peripheral systems">
+        <p><b>AI attackers go for the side doors. So does NetShield.</b></p>
+        <ul className="periph">{peripherals.map((p) => <li key={p}><span className="chip periph-tag">peripheral</span> {p}</li>)}</ul>
+        <Tag />
+      </Box>
+      <Exposure />
+    </>
+  );
+}
+
+export function RaceBar({ step }: { step: Step }) {
+  const T = 210;
+  const t = step.raceT;
+  const pct = (m: number) => `${(Math.min(m, T) / T) * 100}%`;
+  const aDone = raceAttacker.filter((m) => m.t <= t);
+  const dDone = raceDefender.filter((m) => m.t <= t);
+  const aNow = aDone.length ? aDone[aDone.length - 1] : null;
+  const dNow = dDone.length ? dDone[dDone.length - 1] : null;
+  const closed = t >= 90;
+  const later = t > T;
+  const aPos = later ? BREAKOUT_T : Math.min(t, BREAKOUT_T);
+  return (
+    <div className="race" data-tour-id="race-bar" role="group" aria-label="Attacker clock versus defender clock. Illustrative.">
+      <div className="race-title"><b>The race: attacker clock vs defender clock</b> <span className="badge">Illustrative</span></div>
+      <div className="race-grid">
+        <div className="race-label">Attacker (AI agent) — illustrative</div>
+        <div className="track att">
+          <span className="breakout" style={{ left: pct(BREAKOUT_T) }}><i>Typical AI breakout: &lt; 3 hrs</i></span>
+          {raceAttacker.map((m) => <span key={m.t} className={`ms ${m.t <= t ? "lit" : ""}`} style={{ left: pct(m.t) }} title={`T+${Math.floor(m.t / 60)}:${String(m.t % 60).padStart(2, "0")} ${m.label}`} />)}
+          <span className="marker red" style={{ left: pct(aPos) }} aria-hidden>A</span>
+        </div>
+        <div className="race-now">{aNow ? `T+${Math.floor(aNow.t / 60)}:${String(aNow.t % 60).padStart(2, "0")} ${aNow.label}` : "Waiting for disclosure"}</div>
+        <div className="race-label">Rogers NetShield AI + your team</div>
+        <div className="track def">
+          <span className="breakout" style={{ left: pct(BREAKOUT_T) }} />
+          {raceDefender.map((m) => <span key={m.t} className={`ms ${m.t <= t ? "lit-g" : ""}`} style={{ left: pct(m.t) }} title={`T+${Math.floor(m.t / 60)}:${String(m.t % 60).padStart(2, "0")} ${m.label}`} />)}
+          {closed && <span className="door" style={{ left: pct(90) }}>🔒 Door closed · 90 min ahead</span>}
+          <span className="marker green" style={{ left: pct(t) }} aria-hidden>D</span>
+        </div>
+        <div className="race-now">{dNow ? `T+${Math.floor(dNow.t / 60)}:${String(dNow.t % 60).padStart(2, "0")} ${dNow.label}` : "T+0:00 CVE public"}{later && " · then lab, change and rollout over days →"}</div>
+      </div>
+    </div>
+  );
+}
+
 function Alert({ step }: { step: Step }) {
   return (
     <Box id="alert-card" title="Critical advisory received · Monday 06:12 ET">
@@ -134,7 +215,7 @@ function Brief({ step, presenter }: { step: Step; presenter?: boolean }) {
           <li><b>What:</b> pre-auth remote code execution, CVSS 9.8, on CISA KEV, EPSS 0.94.</li>
           <li><b>Where:</b> {estate.vulnerable} elements – wireless transport {estate.wireless}, wireline aggregation {estate.wireline}, IT/OSS {estate.it}.</li>
           <li><b>How bad:</b> {estate.external} have externally reachable management interfaces; {estate.vendorManaged} are vendor-managed.</li>
-          <li><b>What we're doing:</b> restricting management access on priority elements within 4 hours; staged patching to follow.</li>
+          <li><b>What we're doing:</b> restricting management access on priority elements within 90 minutes; staged patching to follow.</li>
         </ul>
         <Tag />
       </div>
@@ -182,7 +263,7 @@ function Controls() {
   return (
     <Box id="controls-list" title="Compensating controls">
       <ol className="steps-list">{controls.map((c) => <li key={c}>{c}</li>)}</ol>
-      <div className="stats"><div className="hot"><b>19 → 0</b>externally exposed</div><div><b>T+4:00</b>control live</div></div>
+      <div className="stats"><div className="hot"><b>19 → 0</b>externally exposed</div><div><b>T+1:15</b>approved</div><div><b>T+1:30</b>control live</div></div>
       <Tag />
     </Box>
   );
@@ -207,7 +288,7 @@ function Change({ step }: { step: Step }) {
         <div className="mini"><h4>Rollback plans</h4><p>Tested in lab, attached to each ticket.</p></div>
         <div className="mini"><h4>Window plan</h4><p>Maintenance windows by region; canary first.</p></div>
       </div>
-      <Guardrails items={agents[6].guardrails} />
+      <Guardrails items={agents.find((a) => a.name === "Change Agent")!.guardrails} />
       <p className="muted">{step.decision.body} <Tag /></p>
     </Box>
   );
@@ -241,14 +322,15 @@ export function Burndown() {
   const line = (k: "total" | "critical") => burndown.map((b, i) => `${i ? "L" : "M"}${x(b.t)},${y(b[k])}`).join(" ");
   return (
     <Box id="burndown" title="Exposure burn-down">
-      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Exposure burn-down from 312 to 0 over six days; 19 critical elements reach 0 at T plus 4 hours" className="chart">
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Exposure burn-down from 312 to 0 over six days; the 19 externally reachable elements reach 0 at T plus 1 hour 30 minutes" className="chart">
         <line x1={p} y1={H - p} x2={W - p} y2={H - p} stroke="#999" /><line x1={p} y1={p} x2={p} y2={H - p} stroke="#999" />
         <path d={line("total")} fill="none" stroke="#DA291C" strokeWidth="3" />
         <path d={line("critical")} fill="none" stroke="#1F1F1F" strokeWidth="3" strokeDasharray="5 3" />
-        {burndown.map((b) => <text key={b.label} x={x(b.t)} y={H - 12} fontSize="10" textAnchor="middle">{b.label}</text>)}
+        {burndown.filter((b) => b.t !== 1.5).map((b) => <text key={b.label} x={x(b.t)} y={H - 12} fontSize="10" textAnchor="middle">{b.label}</text>)}
+        <text x={x(1.5) + 6} y={y(0) - 8} fontSize="11" fontWeight="700">19 → 0 at T+1:30</text>
         <text x={p + 4} y={p - 8} fontSize="11">312</text>
       </svg>
-      <div className="legend"><span className="chip red">All vulnerable (312 → 0)</span><span className="chip">Externally reachable (19 → 0 at T+4h)</span></div><Tag />
+      <div className="legend"><span className="chip red">All vulnerable (312 → 0)</span><span className="chip">Externally reachable (19 → 0 at T+1:30)</span></div><Tag />
     </Box>
   );
 }
@@ -265,10 +347,11 @@ export function DomainSplit() {
 export function KpiCards({ highlight }: { highlight?: string }) {
   return (
     <div className="kpi-grid" data-tour-id="kpi-cards">
-      {kpis.map((k) => (
-        <div className={`kpi ${highlight === k.id ? "hl" : ""}`} key={k.id}>
+      {kpis.map((k, i) => (
+        <div className={`kpi ${i === 0 ? "lead" : ""} ${highlight === k.id ? "hl" : ""}`} key={k.id}>
           <h4>{k.label}</h4>
           <div className="vs"><div><small>Today (illustrative)</small><b>{k.today}</b></div><div className="ai"><small>AI-assisted</small><b>{k.ai}</b></div></div>
+          {k.sub && <p className="sub">{k.sub}</p>}
           <Tag />
         </div>
       ))}
@@ -283,7 +366,7 @@ function Board() {
       <Box id="board-brief" title="Board / executive summary">
         <ul>
           <li><b>Time to know:</b> under 10 minutes</li>
-          <li><b>Time to compensate:</b> 4 hours (19 of 19 externally reachable elements closed)</li>
+          <li><b>Time to close critical external exposure:</b> 90 minutes (19 of 19 externally reachable elements closed at T+1:30)</li>
           <li><b>Time to remediate:</b> 6 days, 312 of 312 elements</li>
           <li><b>Residual risk:</b> [validate with Rogers] vendor-managed items tracked to SLA</li>
           <li><b>Lessons learned:</b> improve CMDB OS-version coverage (27 unknown)</li>
@@ -336,7 +419,8 @@ export function Architecture({ highlight }: { highlight?: string }) {
 
 export function Panel({ step, presenter }: { step: Step; presenter?: boolean }) {
   const map: Record<PanelKey, React.ReactNode> = {
-    alert: <Alert step={step} />, intake: <Intake step={step} />, exposure: <Exposure />,
+    reality: <Reality />, alert: <Alert step={step} />, intake: <Intake step={step} />, exposure: <Exposure />,
+    attack: <Attack />, doors: <Doors />,
     brief: <Brief step={step} presenter={presenter} />, risk: <Risk />, split: <Split step={step} presenter={presenter} />,
     controls: <><Controls /><Burndown /></>, lab: <Lab />, change: <Change step={step} />, rollout: <Rollout />, evidence: <Evidence />,
     board: <Board />, agents: <AgentsAnimated />, governance: <Architecture highlight="arch-governance" />,

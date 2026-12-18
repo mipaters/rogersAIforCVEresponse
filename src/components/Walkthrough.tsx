@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { steps, kpis, Step, FOOTER } from "../data/scenario";
-import { Console, Counter, Panel, TeamsCard, KpiCards } from "./Panels";
+import { steps, kpis, Step, FOOTER, FINALE, FINALE_NOTE, CORE } from "../data/scenario";
+import { Console, Counter, Panel, TeamsCard, KpiCards, RaceBar } from "./Panels";
 import { useTour } from "./Tour";
 
 export const stepHash = (s: Step) => (s.route === "scenario" ? `#/scenario/${s.n}` : `#/${s.route}`);
@@ -26,12 +26,13 @@ export function TileBoard({ current, visited }: { current: number; visited: Set<
   return (
     <div>
       <h2>Executive Walkthrough – “Operation Red Signal”</h2>
-      <p className="muted">Fourteen steps in story order. Click a tile to present it. Press <kbd>G</kbd> any time to return here. <span className="badge">Illustrative – to be validated</span></p>
+      <p className="core-line">{CORE}</p>
+      <p className="muted">{steps.length} steps in story order. Click a tile to present it. Press <kbd>G</kbd> any time to return here. <span className="badge">Illustrative – to be validated</span></p>
       <div className="tiles" data-tour-id="tile-board">
         {steps.map((s) => {
           const status = s.n === current ? "current" : visited.has(s.n) ? "done" : "todo";
           return (
-            <a key={s.n} className={`tile ${status}`} href={`#/walkthrough/${s.n}`}>
+            <a key={s.n} className={`tile ${status} ${s.n === 0 ? "reality-tile" : ""}`} href={`#/walkthrough/${s.n}`}>
               <div className="tile-top"><span className="num">{s.n}</span><span className="chip">{s.time}</span>
                 <span className={`dot ${status}`} role="img" aria-label={status === "todo" ? "not started" : status} /></div>
               <div className="icon" aria-hidden>{s.icon}</div>
@@ -49,7 +50,7 @@ export function TileBoard({ current, visited }: { current: number; visited: Set<
 }
 
 export function Presenter({ n, go, onVisit }: { n: number; go: (h: string) => void; onVisit: (n: number) => void }) {
-  const step = steps[n - 1];
+  const step = steps[n];
   const tour = useTour();
   const [notes, setNotes] = useState(false);
   const [auto, setAuto] = useState(false);
@@ -57,7 +58,7 @@ export function Presenter({ n, go, onVisit }: { n: number; go: (h: string) => vo
   const ref = useRef({ n, notes, auto });
   ref.current = { n, notes, auto };
 
-  const to = (m: number) => go(m > steps.length ? "#/finale" : m < 1 ? "#/walkthrough" : `#/walkthrough/${m}`);
+  const to = (m: number) => go(m >= steps.length ? "#/finale" : m < 0 ? "#/walkthrough" : `#/walkthrough/${m}`);
 
   useEffect(() => onVisit(n), [n]);
 
@@ -105,8 +106,9 @@ export function Presenter({ n, go, onVisit }: { n: number; go: (h: string) => vo
       <div className="p-head">
         <h2><span className="num">{n}</span> {step.title}</h2>
         <span className="chip agent-chip">{step.agent}</span>
-        <span className="muted">Step {n} of {steps.length} · {step.artifact}</span>
+        <span className="muted">Step {n} of {steps.length - 1} · {step.artifact}</span>
       </div>
+      {step.n > 0 && <RaceBar step={step} />}
       <div className="p-body">
         <div className="p-demo"><Panel step={step} presenter /></div>
         <aside className="p-narr"><Narrative step={step} onApprove={() => setTimeout(() => to(n + 1), 600)} /></aside>
@@ -123,7 +125,7 @@ export function Presenter({ n, go, onVisit }: { n: number; go: (h: string) => vo
         <button className="btn dark" onClick={show}>Show me in the demo</button>
         <button className="btn ghost" onClick={() => setNotes(!notes)} aria-pressed={notes}>Notes (N)</button>
         <button className="btn ghost" onClick={() => setAuto(!auto)} aria-pressed={auto}>{auto ? "⏸ Auto-play on" : "▶ Auto-play (A)"}</button>
-        <button className="btn primary" onClick={() => to(n + 1)}>{n === steps.length ? "Finish →" : "Next →"}</button>
+        <button className="btn primary" onClick={() => to(n + 1)}>{n === steps.length - 1 ? "Finish →" : "Next →"}</button>
       </div>
     </div>
   );
@@ -131,15 +133,24 @@ export function Presenter({ n, go, onVisit }: { n: number; go: (h: string) => vo
 
 export function Finale({ go }: { go: (h: string) => void }) {
   const checkpoints = steps.filter((s) => s.decision.checkpoint);
+  const [notes, setNotes] = useState(false);
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key.toLowerCase() === "n" && !e.metaKey && !e.ctrlKey && !e.altKey) setNotes((v) => !v);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, []);
   return (
     <div className="finale">
-      <h2>From 06:12 alert to closed, audited and reported – in 6 days, with a human in control at every decision.</h2>
+      <h2>{FINALE}</h2>
+      {notes && <div className="notes" role="region" aria-label="Speaker notes"><h4>Speaker notes</h4><p>{FINALE_NOTE}</p></div>}
       <KpiCards />
       <section className="card"><h3>{checkpoints.length} human checkpoints</h3>
         <ol>{checkpoints.map((s) => <li key={s.n}><b>{s.decision.approver}</b> – {s.decision.title} <span className="muted">(step {s.n})</span></li>)}</ol>
       </section>
       <div className="row">
-        <button className="btn primary" onClick={() => go("#/walkthrough/1")}>Replay walkthrough</button>
+        <button className="btn primary" onClick={() => go("#/walkthrough/0")}>Replay walkthrough</button>
         <button className="btn dark" onClick={() => go("#/architecture")}>Explore the architecture</button>
         <button className="btn ghost" onClick={() => go("#/walkthrough")}>Tile board</button>
       </div>

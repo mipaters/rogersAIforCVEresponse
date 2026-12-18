@@ -1,16 +1,17 @@
 import { useState } from "react";
-import { steps, lanes, roadmap, roadmapNote, architecture, heard, Step } from "../data/scenario";
-import { Panel, KpiCards, Burndown, DomainSplit, AgentCards, Architecture } from "./Panels";
+import { steps, lanes, roadmap, roadmapNote, architecture, heard, Step, HERO, TAGLINE, CORE } from "../data/scenario";
+import { Panel, KpiCards, Burndown, DomainSplit, AgentCards, Architecture, RaceBar } from "./Panels";
 import { Narrative } from "./Walkthrough";
 
 export function Landing({ go }: { go: (h: string) => void }) {
   return (
     <div>
       <section className="hero" data-tour-id="hero">
-        <h1>A critical CVE hits Rogers at 06:12. Watch what happens next.</h1>
-        <p>Illustrative scenario across wireless, wireline and the IT/OSS that runs the network.</p>
+        <h1>{TAGLINE}</h1>
+        <p className="hero-sub">{HERO}</p>
+        <p className="core-line light">{CORE}</p>
         <div className="row">
-          <button className="btn primary large" onClick={() => go("#/walkthrough/1")}>Start the CISO walkthrough (12 min)</button>
+          <button className="btn primary large" onClick={() => go("#/walkthrough/0")}>Start the CISO walkthrough (12 min)</button>
           <button className="btn ghost large light" onClick={() => go("#/today")}>Explore the demo freely</button>
         </div>
       </section>
@@ -51,7 +52,7 @@ export function Today() {
 }
 
 export function ScenarioPage({ n, go }: { n: number; go: (h: string) => void }) {
-  const step: Step = steps[Math.min(Math.max(n, 1), steps.length) - 1];
+  const step: Step = steps[Math.min(Math.max(n, 0), steps.length - 1)];
   return (
     <div>
       <h2>Scenario Walkthrough – Operation Red Signal <span className="badge">Illustrative – to be validated</span></h2>
@@ -61,6 +62,7 @@ export function ScenarioPage({ n, go }: { n: number; go: (h: string) => void }) 
             <small>{s.time}</small><span>{s.n}. {s.title}</span></a></li>
         ))}
       </ol>
+      {step.n > 0 && <RaceBar step={step} />}
       <div className="p-body explorer">
         <div className="p-demo"><Panel step={step} presenter /></div>
         <aside className="p-narr"><Narrative step={step} /></aside>
@@ -80,7 +82,7 @@ export function KpiPage() {
 }
 
 export function AgentsPage() {
-  return <div><h2>Agent Catalogue</h2><p className="muted">Nine agents; each has a named human checkpoint and hard guardrails. <span className="badge">Illustrative – to be validated</span></p><AgentCards /></div>;
+  return <div><h2>Agent Catalogue</h2><p className="muted">Ten agents; each has a named human checkpoint and hard guardrails. <span className="badge">Illustrative – to be validated</span></p><AgentCards /></div>;
 }
 
 export function ArchitecturePage() {
@@ -98,7 +100,7 @@ export function RoadmapPage() {
   return (
     <div><h2>Roadmap – path to production</h2>
       <div className="phases" data-tour-id="roadmap-phases">
-        {roadmap.map((r) => <div className="card phase" key={r.phase}><span className="chip red">{r.phase}</span><h3>{r.name}</h3><p>{r.detail}</p></div>)}
+        {roadmap.map((r) => <div className="card phase" key={r.phase}><span className="chip red">{r.phase}</span><h3>{r.name}</h3><p>{r.detail}</p>{r.extra && <p className="note attack-first"><b>Attack yourself first.</b> {r.extra}</p>}</div>)}
       </div>
       <p className="note">{roadmapNote}</p>
       <span className="badge">Illustrative – to be validated</span>

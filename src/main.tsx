@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { personas, PRODUCT, SUBTITLE, FOOTER } from "./data/scenario";
+import { personas, PRODUCT, TAGLINE, FOOTER, steps } from "./data/scenario";
 import { TourProvider, useTour } from "./components/Tour";
 import { Badge } from "./components/Panels";
 import { TileBoard, Presenter, Finale } from "./components/Walkthrough";
@@ -35,7 +35,7 @@ function App() {
 
   const [page = "", arg = ""] = hash.replace(/^#\/?/, "").split("/");
   const n = parseInt(arg, 10);
-  const presenting = page === "walkthrough" && n >= 1 && n <= 14;
+  const presenting = page === "walkthrough" && n >= 0 && n < steps.length;
   const p = personas.find((x) => x.id === persona)!;
 
   useEffect(() => {
@@ -73,7 +73,7 @@ function App() {
       <header className="top">
         <div className="brand">
           <a href="#/" className="wordmark" aria-label="Rogers NetShield AI home">ROGERS</a>
-          <div><div className="product">{PRODUCT}{presenting && <span className="chip present"> Presenter mode</span>}</div><div className="subtitle">{SUBTITLE}</div></div>
+          <div><div className="product">{PRODUCT}{presenting && <span className="chip present"> Presenter mode</span>}</div><div className="subtitle">{TAGLINE}</div></div>
         </div>
         <div className="persona" data-tour-id="persona-switcher">
           <label>Persona <select value={persona} onChange={(e) => setPersona(e.target.value)}>
